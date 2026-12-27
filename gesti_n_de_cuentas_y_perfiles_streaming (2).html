@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamControl Pro • Streaming Cortez</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        darkbg: '#090d16',
+                        darkcard: '#111827',
+                        darkborder: '#1f2937'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-darkbg text-slate-900 dark:text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-darkbg/90 backdrop-blur-md border-b border-slate-200 dark:border-darkborder">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-purple-600 to-rose-500 flex items-center justify-center text-white shadow-lg shadow-indigo-600/25 shrink-0">
+                    <i class="fa-solid fa-tv text-base"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-base sm:text-lg tracking-tight truncate">StreamControl Pro</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">Cortez</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="syncStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">Guardado local activo</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs (Desktop) -->
+            <nav class="hidden lg:flex items-center bg-slate-100 dark:bg-darkcard p-1 rounded-xl border border-slate-200 dark:border-darkborder">
+                <button onclick="switchTab('accounts')" id="tabBtn-accounts" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-white dark:bg-indigo-600 text-indigo-600 dark:text-white shadow-sm">
+                    <i class="fa-solid fa-layer-group"></i> Cuentas y Perfiles
+                </button>
+                <button onclick="switchTab('maintenance')" id="tabBtn-maintenance" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <i class="fa-solid fa-screwdriver-wrench"></i> Mantenimiento
+                </button>
+                <button onclick="switchTab('pricing')" id="tabBtn-pricing" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <i class="fa-solid fa-tags"></i> Tarifario y Combos
+                </button>
+                <button onclick="switchTab('finances')" id="tabBtn-finances" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <i class="fa-solid fa-wallet"></i> Finanzas
+                </button>
+            </nav>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2">
+                <!-- Google Sheets / Firebase Modal Trigger -->
+                <button onclick="openCloudConfigModal()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-emerald-500/50 text-slate-700 dark:text-slate-300 transition flex items-center gap-2 text-xs font-semibold" title="Conectar Google Sheets o Firebase">
+                    <i class="fa-solid fa-cloud-arrow-up text-emerald-500"></i>
+                    <span class="hidden xl:inline">Sheets / Firebase</span>
+                </button>
+
+                <!-- Backup & Export Dropdown -->
+                <div class="relative">
+                    <button onclick="toggleBackupMenu()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-indigo-500/50 text-slate-700 dark:text-slate-300 transition flex items-center gap-2 text-xs font-semibold" title="Respaldo y Excel">
+                        <i class="fa-solid fa-file-export text-indigo-500"></i>
+                        <span class="hidden sm:inline">Respaldo / Excel</span>
+                    </button>
+                    <div id="backupMenu" class="hidden absolute right-0 mt-2 w-60 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl shadow-2xl py-2 z-40">
+                        <button onclick="exportToCSV()" class="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-file-excel text-emerald-500 text-sm"></i> Exportar Excel / Sheets (CSV)
+                        </button>
+                        <button onclick="exportToJSON()" class="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-download text-indigo-500 text-sm"></i> Descargar Respaldo (JSON)
+                        </button>
+                        <label class="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
+                            <i class="fa-solid fa-upload text-amber-500 text-sm"></i> Importar Respaldo (JSON)
+                            <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importFromJSON(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-indigo-500/50 text-slate-700 dark:text-slate-300 transition" title="Cambiar tema">
+                    <i id="themeIcon" class="fa-solid fa-sun text-amber-400"></i>
+                </button>
+
+                <!-- Add Account CTA -->
+                <button onclick="openAccountModal()" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Nueva Cuenta</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Bar -->
+        <div class="lg:hidden grid grid-cols-4 border-t border-slate-200 dark:border-darkborder bg-slate-50 dark:bg-darkbg">
+            <button onclick="switchTab('accounts')" id="mobTabBtn-accounts" class="py-2.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 flex items-center justify-center gap-1">
+                <i class="fa-solid fa-layer-group"></i> Cuentas
+            </button>
+            <button onclick="switchTab('maintenance')" id="mobTabBtn-maintenance" class="py-2.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1">
+                <i class="fa-solid fa-screwdriver-wrench"></i> Mantenim.
+            </button>
+            <button onclick="switchTab('pricing')" id="mobTabBtn-pricing" class="py-2.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1">
+                <i class="fa-solid fa-tags"></i> Tarifario
+            </button>
+            <button onclick="switchTab('finances')" id="mobTabBtn-finances" class="py-2.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1">
+                <i class="fa-solid fa-wallet"></i> Finanzas
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- TOP KPI CARDS -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+            <!-- Ingresos -->
+            <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Ingresos Totales</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                </div>
+                <div id="kpiIncome" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">C$0.00</div>
+                <p class="text-[11px] text-slate-400 mt-1">Cobros de perfiles y combos</p>
+            </div>
+
+            <!-- Egresos -->
+            <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Egresos Totales</span>
+                    <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-arrow-trend-down"></i>
+                    </div>
+                </div>
+                <div id="kpiExpense" class="text-xl sm:text-2xl font-extrabold text-rose-600 dark:text-rose-400">C$0.00</div>
+                <p id="kpiMaintenanceSub" class="text-[11px] text-slate-400 mt-1">Incluye C$0.00 mantenimiento</p>
+            </div>
+
+            <!-- Ganancia Neta -->
+            <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Ganancia Neta</span>
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                </div>
+                <div id="kpiNet" class="text-xl sm:text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">C$0.00</div>
+                <p class="text-[11px] text-slate-400 mt-1">Ingresos menos egresos</p>
+            </div>
+
+            <!-- Ocupación Perfiles -->
+            <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Perfiles Ocupados</span>
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="kpiOccupied" class="text-xl sm:text-2xl font-extrabold">0</span>
+                    <span id="kpiTotalSlots" class="text-xs font-semibold text-slate-400">/ 0 ranuras</span>
+                </div>
+                <div class="flex items-center justify-between mt-1">
+                    <p id="kpiAvailableText" class="text-[11px] text-emerald-500 font-bold">0 disponibles</p>
+                    <span id="kpiOccupancyPct" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-500">0%</span>
+                </div>
+            </div>
+
+            <!-- Alertas Vencimiento -->
+            <div class="col-span-2 lg:col-span-1 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Cobros Pendientes</span>
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                </div>
+                <div id="kpiAlerts" class="text-xl sm:text-2xl font-extrabold text-amber-500">0</div>
+                <div class="flex items-center gap-2 mt-1 text-[11px]">
+                    <span id="kpiExpiringBadge" class="text-amber-500 font-semibold">0 por vencer</span>
+                    <span class="text-slate-600">•</span>
+                    <span id="kpiExpiredBadge" class="text-rose-500 font-semibold">0 vencidos</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: CUENTAS MAESTRAS Y PERFILES                       -->
+        <!-- ========================================================= -->
+        <div id="view-accounts" class="space-y-6">
+            <!-- Quick Inventory Summary Bar -->
+            <div class="bg-gradient-to-r from-indigo-600/10 via-purple-600/10 to-sky-600/10 border border-indigo-500/25 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md">
+                        <i class="fa-solid fa-server"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Inventario de Cuentas Maestras</h2>
+                        <p id="globalInventorySummary" class="text-xs text-slate-500 dark:text-slate-400">0 cuentas registradas • 0 perfiles ocupados • 0 perfiles disponibles</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button onclick="switchTab('maintenance')" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-amber-500/50 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-screwdriver-wrench text-amber-500"></i> Mantenimiento
+                    </button>
+                    <button onclick="openAccountModal()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Nueva Cuenta
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search & Filter Bar -->
+            <div class="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
+                <div class="relative flex-1 max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="searchInput" oninput="renderAccounts()" placeholder="Buscar plataforma, correo, cliente o perfil..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="setFilterStatus('all')" id="filter-all" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">Todos</button>
+                    <button onclick="setFilterStatus('active')" id="filter-active" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 hover:border-emerald-500/50 transition">Activos</button>
+                    <button onclick="setFilterStatus('expiring')" id="filter-expiring" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 hover:border-amber-500/50 transition">Por Vencer (≤3d)</button>
+                    <button onclick="setFilterStatus('expired')" id="filter-expired" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 hover:border-rose-500/50 transition">Vencidos</button>
+                    <button onclick="setFilterStatus('available')" id="filter-available" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 hover:border-sky-500/50 transition">Disponibles</button>
+                </div>
+            </div>
+
+            <!-- Master Accounts Grid -->
+            <div id="accountsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyAccountsState" class="hidden bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-3xl p-10 text-center max-w-lg mx-auto">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center text-2xl mx-auto mb-4">
+                    <i class="fa-solid fa-tv"></i>
+                </div>
+                <h3 class="text-lg font-extrabold mb-1">Aún no tienes cuentas registradas</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Agrega tu primera cuenta maestra (Netflix, Disney+, Max, Prime, etc.) con 4 o más perfiles listos para alquilar.</p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="openAccountModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 transition">
+                        <i class="fa-solid fa-plus mr-1.5"></i> Crear Primera Cuenta
+                    </button>
+                    <button onclick="loadDemoData()" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition">
+                        Cargar Ejemplo de Prueba
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: MANTENIMIENTO (COSTOS PERSONALES DE REVENTA)      -->
+        <!-- ========================================================= -->
+        <div id="view-maintenance" class="hidden space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4">
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Costo Cuentas Proveedor</div>
+                    <div id="maintProviderCost" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">C$0.00</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Suma mensual de tus cuentas madre</div>
+                </div>
+                <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4">
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Gastos de Mantenimiento (Reventa)</div>
+                    <div id="maintPersonalCost" class="text-2xl font-extrabold text-amber-500 mt-1">C$0.00</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Reposiciones, caídas, comisiones, pines</div>
+                </div>
+                <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4">
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Margen Real Después de Mantenimiento</div>
+                    <div id="maintRealMargin" class="text-2xl font-extrabold text-emerald-500 mt-1">C$0.00</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Ganancia neta limpia de tu negocio</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Maintenance Form -->
+                <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 h-fit">
+                    <h2 class="text-base font-extrabold mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-screwdriver-wrench text-amber-500"></i> Registrar Costo de Mantenimiento
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Control personal de gastos operativos por reventa (reposición de cuentas caídas, comisiones BAC / LAFISE / Billetera Móvil, VPN, publicidad).</p>
+
+                    <form onsubmit="saveMaintenanceCost(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Cuenta Asociada (Opcional)</label>
+                            <select id="maintAccountSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-amber-500">
+                                <option value="general">General del Negocio (Todas las cuentas)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tipo de Mantenimiento</label>
+                            <select id="maintType" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-amber-500">
+                                <option value="Reposición / Cuenta Caída">Reposición / Cuenta Caída</option>
+                                <option value="Renovación Proveedor">Renovación Proveedor</option>
+                                <option value="Comisión Bancaria (BAC / LAFISE / Móvil)">Comisión Bancaria (BAC / LAFISE / Móvil)</option>
+                                <option value="VPN / Proxy / Herramientas">VPN / Proxy / Herramientas</option>
+                                <option value="Publicidad / Flyer">Publicidad / Diseño</option>
+                                <option value="Otro Mantenimiento">Otro Gasto Personal</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Detalle / Motivo</label>
+                            <input type="text" id="maintDescription" required placeholder="Ej. Reemplazo cuenta Netflix caída" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Costo (C$)</label>
+                                <input type="number" id="maintAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm font-bold focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Fecha</label>
+                                <input type="date" id="maintDate" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-1">
+                            <input type="checkbox" id="maintLogExpense" checked class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500">
+                            <label for="maintLogExpense" class="text-xs text-slate-600 dark:text-slate-300">Descontar automáticamente de la Ganancia Neta</label>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-extrabold shadow-lg shadow-amber-500/20 transition">
+                            Registrar Costo de Mantenimiento
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Maintenance Table -->
+                <div class="lg:col-span-2 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-extrabold">Bitácora de Mantenimiento y Costos de Reventa</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Historial de gastos operativos y reposiciones</p>
+                        </div>
+                        <input type="text" id="maintSearchInput" oninput="renderMaintenance()" placeholder="Buscar motivo o cuenta..." class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 dark:border-darkborder text-[11px] uppercase tracking-wider text-slate-400">
+                                    <th class="py-3 px-2">Fecha</th>
+                                    <th class="py-3 px-2">Tipo / Cuenta</th>
+                                    <th class="py-3 px-2">Descripción</th>
+                                    <th class="py-3 px-2 text-right">Costo</th>
+                                    <th class="py-3 px-2 text-center">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maintenanceTableBody" class="divide-y divide-slate-100 dark:divide-darkborder text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyMaintenanceState" class="hidden py-12 text-center text-sm text-slate-400">
+                        No tienes costos de mantenimiento registrados aún.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 3: TARIFARIO OFICIAL Y CALCULADORA DE COMBOS (C$)    -->
+        <!-- ========================================================= -->
+        <div id="view-pricing" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Interactive Combo Calculator -->
+                <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 space-y-4 h-fit">
+                    <div>
+                        <h2 class="text-base font-extrabold flex items-center gap-2">
+                            <i class="fa-solid fa-calculator text-indigo-500"></i> Calculadora de Combos
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Selecciona las pantallas del cliente para calcular su tarifa oficial y copiar la cotización.</p>
+                    </div>
+
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder">
+                        <span class="text-xs font-semibold">Plan Disney+:</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="setCalcDisneyTier(3)" id="calcDisney3Btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">3 ESPN</button>
+                            <button type="button" onclick="setCalcDisneyTier(7)" id="calcDisney7Btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">7 ESPN</button>
+                        </div>
+                    </div>
+
+                    <div id="calcPlatformsList" class="grid grid-cols-2 gap-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-600/15 to-purple-600/15 border border-indigo-500/30 text-center space-y-1">
+                        <div id="calcComboLabel" class="text-xs font-bold uppercase tracking-wider text-indigo-400">Selecciona plataformas</div>
+                        <div id="calcComboTotal" class="text-3xl font-black text-slate-900 dark:text-white">C$0</div>
+                        <div id="calcComboSaving" class="text-[11px] font-semibold text-emerald-500"></div>
+                    </div>
+
+                    <button type="button" onclick="copyQuoteToWhatsApp()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i> Copiar Cotización para WhatsApp
+                    </button>
+                </div>
+
+                <!-- Official Price Catalog -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5">
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-indigo-500 mb-3">1. Perfiles Individuales (30 días)</h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>Netflix</span><span class="text-emerald-500">C$150</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>Disney+ (3 ESPN)</span><span class="text-emerald-500">C$120</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>Disney+ (7 ESPN)</span><span class="text-emerald-500">C$150</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>Prime Video</span><span class="text-emerald-500">C$90</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>HBO Max</span><span class="text-emerald-500">C$80</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>Paramount+</span><span class="text-emerald-500">C$80</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>Crunchyroll</span><span class="text-emerald-500">C$75</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder flex justify-between items-center font-bold">
+                                <span>ViX</span><span class="text-emerald-500">C$60</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5">
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-amber-500 mb-3">2. Combos Dúo</h3>
+                            <ul class="space-y-2 text-xs">
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Netflix + Disney+ (3 ESPN)</span><span class="font-extrabold text-emerald-500">C$230</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Netflix + Disney+ (7 ESPN)</span><span class="font-extrabold text-emerald-500">C$260</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Netflix + HBO Max / Crunchy / ViX</span><span class="font-extrabold text-emerald-500">C$220</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Disney+ + Prime / Paramount (3 ESPN)</span><span class="font-extrabold text-emerald-500">C$130</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Disney+ + Prime / Paramount (7 ESPN)</span><span class="font-extrabold text-emerald-500">C$170</span></li>
+                                <li class="flex justify-between py-1.5"><span>HBO / Paramount / Prime / Crunchy / ViX (Dúo)</span><span class="font-extrabold text-emerald-500">C$100</span></li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5">
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-purple-500 mb-3">3. Tríos, Cuartetos y Full</h3>
+                            <ul class="space-y-2 text-xs">
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Trío con Netflix + Disney (3 / 7 ESPN)</span><span class="font-extrabold text-emerald-500">C$280 / C$300</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Trío Económico (HBO/Prime/Crunchy/ViX/Param)</span><span class="font-extrabold text-emerald-500">C$150</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Cuarteto con Netflix + Disney (3 / 7 ESPN)</span><span class="font-extrabold text-emerald-500">C$320 / C$350</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Cuarteto sin Netflix con Disney (3 / 7 ESPN)</span><span class="font-extrabold text-emerald-500">C$220 / C$250</span></li>
+                                <li class="flex justify-between py-1.5 border-b border-slate-100 dark:border-darkborder"><span>Cuarteto Económico (4 sin Netflix/Disney)</span><span class="font-extrabold text-emerald-500">C$200</span></li>
+                                <li class="flex justify-between py-1.5"><span>Combo Full (7 apps) Disney 3 / 7 ESPN</span><span class="font-extrabold text-emerald-500">C$450 / C$500</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 4: FINANZAS (INGRESOS Y EGRESOS)                     -->
+        <!-- ========================================================= -->
+        <div id="view-finances" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Manual Transaction Form -->
+                <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 h-fit">
+                    <h2 class="text-base font-extrabold mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-money-bill-transfer text-indigo-500"></i> Registrar Movimiento
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Agrega ingresos manuales o egresos fuera de las renovaciones automáticas.</p>
+
+                    <form onsubmit="saveTransaction(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="setTxType('income')" id="txTypeIncomeBtn" class="py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition">
+                                <i class="fa-solid fa-plus mr-1"></i> Ingreso
+                            </button>
+                            <button type="button" onclick="setTxType('expense')" id="txTypeExpenseBtn" class="py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-darkbg text-slate-500 border border-slate-200 dark:border-darkborder transition">
+                                <i class="fa-solid fa-minus mr-1"></i> Egreso
+                            </button>
+                        </div>
+                        <input type="hidden" id="txType" value="income">
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Concepto</label>
+                            <input type="text" id="txConcept" required placeholder="Ej. Pago combo cliente Juan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Categoría</label>
+                                <select id="txCategory" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs focus:outline-none focus:border-indigo-500">
+                                    <option value="Alquiler Perfil">Alquiler Perfil</option>
+                                    <option value="Combo Streaming">Combo Streaming</option>
+                                    <option value="Cuenta Madre">Cuenta Madre</option>
+                                    <option value="Mantenimiento Reventa">Mantenimiento Reventa</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Monto (C$)</label>
+                                <input type="number" id="txAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm font-bold focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Fecha</label>
+                            <input type="date" id="txDate" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-lg shadow-indigo-600/20 transition">
+                            Guardar Movimiento
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Transactions Table -->
+                <div class="lg:col-span-2 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-extrabold">Historial de Ingresos y Egresos</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Detalle completo de flujo de caja</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="txFilterType" onchange="renderTransactions()" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs font-semibold">
+                                <option value="all">Todos los tipos</option>
+                                <option value="income">Solo Ingresos</option>
+                                <option value="expense">Solo Egresos</option>
+                            </select>
+                            <input type="month" id="txFilterMonth" onchange="renderTransactions()" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs">
+                            <button type="button" onclick="clearTxMonthFilter()" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:text-indigo-400" title="Ver todos los meses">Todos</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 dark:border-darkborder text-[11px] uppercase tracking-wider text-slate-400">
+                                    <th class="py-3 px-2">Fecha</th>
+                                    <th class="py-3 px-2">Categoría</th>
+                                    <th class="py-3 px-2">Concepto</th>
+                                    <th class="py-3 px-2 text-right">Monto</th>
+                                    <th class="py-3 px-2 text-center">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionsTableBody" class="divide-y divide-slate-100 dark:divide-darkborder text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyTransactionsState" class="hidden py-12 text-center text-sm text-slate-400">
+                        No hay movimientos financieros registrados para este filtro.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: CREAR / EDITAR CUENTA MAESTRA                    -->
+    <!-- ========================================================= -->
+    <div id="accountModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-3xl max-w-lg w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="accountModalTitle" class="text-lg font-extrabold">Añadir Cuenta Nueva</h3>
+                <button onclick="closeAccountModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveAccount(event)" class="space-y-4">
+                <input type="hidden" id="editAccountId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Plataforma</label>
+                        <select id="accPlatform" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                            <option value="Netflix">Netflix</option>
+                            <option value="Disney+ (3 ESPN)">Disney+ (3 ESPN)</option>
+                            <option value="Disney+ (7 ESPN)">Disney+ (7 ESPN)</option>
+                            <option value="HBO Max">HBO Max</option>
+                            <option value="Prime Video">Prime Video</option>
+                            <option value="Crunchyroll">Crunchyroll</option>
+                            <option value="Paramount+">Paramount+</option>
+                            <option value="ViX">ViX</option>
+                            <option value="Spotify">Spotify</option>
+                            <option value="Otra">Otra Plataforma</option>
+                        </select>
+                    </div>
+                    <div id="initialSlotsContainer">
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Perfiles iniciales</label>
+                        <input type="number" id="accInitialSlots" min="1" max="10" value="4" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Correo / Usuario</label>
+                    <input type="text" id="accEmail" required placeholder="cuenta1@correo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Contraseña</label>
+                        <input type="text" id="accPassword" required placeholder="Contraseña segura" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Proveedor (Opc.)</label>
+                        <input type="text" id="accProvider" placeholder="Ej. Panel X" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Costo Mensual (C$)</label>
+                        <input type="number" id="accCost" step="0.01" min="0" value="0" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Mantenim. (C$)</label>
+                        <input type="number" id="accMaintCost" step="0.01" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Renovación Madre</label>
+                        <input type="date" id="accRenewalDate" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div id="accLogExpenseWrapper" class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="accLogExpense" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                    <label for="accLogExpense" class="text-xs text-slate-600 dark:text-slate-300">Registrar el costo de esta cuenta como Egreso automáticamente</label>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAccountModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/25 transition">Guardar Cuenta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: ASIGNAR / EDITAR PERFIL Y TARIFA                 -->
+    <!-- ========================================================= -->
+    <div id="profileModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-3xl max-w-lg w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 id="profileModalTitle" class="text-lg font-extrabold">Asignar Perfil</h3>
+                    <p id="profileModalSubtitle" class="text-xs text-slate-400">Netflix • correo@ejemplo.com</p>
+                </div>
+                <button onclick="closeProfileModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveProfile(event)" class="space-y-4">
+                <input type="hidden" id="profAccountId">
+                <input type="hidden" id="profId">
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nombre del Perfil</label>
+                        <input type="text" id="profName" required placeholder="Ej. Perfil 1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">PIN (Opcional)</label>
+                        <input type="text" id="profPin" maxlength="6" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm font-mono focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nombre del Cliente</label>
+                        <input type="text" id="profClientName" list="clientsDatalist" oninput="recalculateProfileRate()" placeholder="Ej. Carlos Mendoza" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                        <datalist id="clientsDatalist"></datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">WhatsApp Cliente</label>
+                        <input type="tel" id="profClientPhone" placeholder="Ej. 50588887777" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Pricing Mode Toggles -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-indigo-500">
+                            <input type="checkbox" id="profIsNewClient" onchange="handlePricingToggle('new')" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                            <span>Cliente Nuevo (Tarifa / Combo auto)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-500">
+                            <input type="checkbox" id="profIsSpecialPrice" onchange="handlePricingToggle('special')" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500">
+                            <span>Precio Especial (Manual)</span>
+                        </label>
+                    </div>
+                    <p id="profPricingHint" class="text-[11px] text-slate-400">Marca "Cliente Nuevo" para aplicar la lista oficial y detectar combos automáticamente, o "Precio Especial" para tarifas fijas manuales (ej. C$200).</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Monto (C$)</label>
+                        <input type="number" id="profAmount" step="0.01" min="0" value="0" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-sm font-extrabold text-emerald-500 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Fecha de Pago</label>
+                        <input type="date" id="profPaidDate" onchange="autoCalculateNextDate()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Próximo Pago (+30d)</label>
+                        <input type="date" id="profNextDate" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="profLogIncome" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+                    <label for="profLogIncome" class="text-xs text-slate-600 dark:text-slate-300">Registrar este pago como Ingreso en Finanzas</label>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" id="profReleaseBtn" onclick="releaseCurrentProfile()" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-500 hover:bg-rose-500 hover:text-white transition">
+                        Liberar Perfil
+                    </button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeProfileModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/25 transition">Guardar Perfil</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: GOOGLE SHEETS & FIREBASE SYNC CONFIG             -->
+    <!-- ========================================================= -->
+    <div id="cloudConfigModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-3xl max-w-2xl w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-cloud"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold">Conectar Google Sheets o Firebase</h3>
+                        <p class="text-xs text-slate-400">Sincroniza tus datos con tu hoja de cálculo o base de datos personal</p>
+                    </div>
+                </div>
+                <button onclick="closeCloudConfigModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Tabs inside Modal -->
+            <div class="flex gap-2 mb-4 bg-slate-100 dark:bg-darkbg p-1 rounded-xl border border-slate-200 dark:border-darkborder">
+                <button type="button" onclick="switchCloudTab('sheets')" id="cloudTabBtn-sheets" class="flex-1 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition">
+                    <i class="fa-solid fa-table mr-1.5"></i> Google Sheets (Apps Script)
+                </button>
+                <button type="button" onclick="switchCloudTab('firebase')" id="cloudTabBtn-firebase" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition">
+                    <i class="fa-solid fa-fire mr-1.5"></i> Firebase (Firestore)
+                </button>
+            </div>
+
+            <!-- Tab 1: Google Sheets -->
+            <div id="cloudTab-sheets" class="space-y-3">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-emerald-500 uppercase tracking-wider">Sincronización Automática con Google Sheets</span>
+                        <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1.5 rounded-lg bg-indigo-600/15 text-indigo-400 hover:bg-indigo-600 hover:text-white text-xs font-bold transition">
+                            <i class="fa-regular fa-copy mr-1"></i> Copiar Código Apps Script
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        1. Abre tu hoja en Google Sheets → <b>Extensiones → Apps Script</b>.<br>
+                        2. Pega el código copiado arriba y dale a <b>Implementar → Nueva implementación → Aplicación web</b> (Acceso: <i>Cualquier persona</i>).<br>
+                        3. Pega la URL generada aquí abajo:
+                    </p>
+                    <input type="url" id="googleSheetsWebhookInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-mono focus:outline-none focus:border-emerald-500">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="saveGoogleSheetsConfig()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                            Guardar URL de Sheets
+                        </button>
+                        <button type="button" onclick="syncNowToGoogleSheets()" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500 hover:text-white text-xs font-bold transition">
+                            <i class="fa-solid fa-rotate mr-1"></i> Enviar Datos Ahora
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Firebase -->
+            <div id="cloudTab-firebase" class="hidden space-y-3">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-3">
+                    <span class="text-xs font-extrabold text-amber-500 uppercase tracking-wider block">Conectar Tu Propio Proyecto Firebase</span>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        En Firebase Console activa <b>Firestore Database</b> (modo prueba) y <b>Authentication → Anónimo</b>. Luego pega aquí tu objeto JSON <code class="text-indigo-400">firebaseConfig</code>:
+                    </p>
+                    <textarea id="customFirebaseConfigInput" rows="5" placeholder='{"apiKey": "AIza...", "authDomain": "tu-app.firebaseapp.com", "projectId": "tu-app", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-mono focus:outline-none focus:border-amber-500"></textarea>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="saveCustomFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
+                            Conectar Mi Firebase
+                        </button>
+                        <button type="button" onclick="clearCustomFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold hover:text-rose-500 transition">
+                            Desconectar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRMATION MODAL (NO NATIVE CONFIRM/ALERT) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h4 id="confirmModalTitle" class="text-base font-extrabold mb-1">Confirmar acción</h4>
+            <p id="confirmModalText" class="text-xs text-slate-500 dark:text-slate-400 mb-5">¿Estás seguro?</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Cancelar</button>
+                <button id="confirmModalActionBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- APPLICATION LOGIC & DYNAMIC FIREBASE SDK -->
+    <script type="module">
+        import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- GLOBAL STATE ---
+        window.appState = {
+            accounts: [],
+            transactions: [],
+            maintenanceLogs: [],
+            filterStatus: 'all',
+            visiblePasswords: {},
+            user: null,
+            db: null,
+            isCustomFirebase: false,
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'streamcontrol-cortez',
+            calcSelected: ['Netflix', 'Disney+'],
+            calcDisneyTier: 3
+        };
+
+        // --- OFFICIAL CATALOG PRICES (CÓRDOBAS C$) ---
+        const BASE_PRICES = {
+            'Netflix': 150,
+            'Disney+ (3 ESPN)': 120,
+            'Disney+ (7 ESPN)': 150,
+            'Prime Video': 90,
+            'HBO Max': 80,
+            'Paramount+': 80,
+            'Crunchyroll': 75,
+            'ViX': 60,
+            'Spotify': 80,
+            'Otra': 100
+        };
+
+        function normalizePlatformKey(platformName) {
+            const p = (platformName || '').toLowerCase();
+            if (p.includes('netflix')) return 'netflix';
+            if (p.includes('disney') && p.includes('7')) return 'disney7';
+            if (p.includes('disney')) return 'disney3';
+            if (p.includes('prime')) return 'prime';
+            if (p.includes('hbo') || p.includes('max')) return 'hbo';
+            if (p.includes('paramount')) return 'paramount';
+            if (p.includes('crunchy')) return 'crunchy';
+            if (p.includes('vix')) return 'vix';
+            return 'other';
+        }
+
+        // Calculate official combo total given a list of platform keys
+        window.calculateComboPackagePrice = function(platformNames) {
+            const keys = [...new Set(platformNames.map(normalizePlatformKey))];
+            const count = keys.length;
+            if (count === 0) return { total: 0, label: 'Sin selección', individualSum: 0 };
+
+            const individualSum = platformNames.reduce((acc, name) => acc + (BASE_PRICES[name] || 100), 0);
+            if (count === 1) {
+                const singlePrice = BASE_PRICES[platformNames[0]] || 100;
+                return { total: singlePrice, label: 'Perfil Individual', individualSum: singlePrice };
+            }
+
+            const hasNetflix = keys.includes('netflix');
+            const hasDisney7 = keys.includes('disney7');
+            const hasDisney3 = keys.includes('disney3');
+            const hasDisney = hasDisney7 || hasDisney3;
+
+            // Full Combo (7 platforms)
+            if (count >= 7) {
+                const price = hasDisney7 ? 500 : 450;
+                return { total: price, label: `Combo Full (${hasDisney7 ? '7 ESPN' : '3 ESPN'})`, individualSum };
+            }
+
+            // Duos (2 platforms)
+            if (count === 2) {
+                if (hasNetflix && hasDisney7) return { total: 260, label: 'Combo Dúo Netflix + Disney 7 ESPN', individualSum };
+                if (hasNetflix && hasDisney3) return { total: 230, label: 'Combo Dúo Netflix + Disney 3 ESPN', individualSum };
+                if (hasNetflix) return { total: 220, label: 'Combo Dúo con Netflix', individualSum };
+                if (hasDisney7) return { total: 170, label: 'Combo Dúo con Disney 7 ESPN', individualSum };
+                if (hasDisney3) return { total: 130, label: 'Combo Dúo con Disney 3 ESPN', individualSum };
+                return { total: 100, label: 'Combo Dúo Económico', individualSum };
+            }
+
+            // Trios (3 platforms)
+            if (count === 3) {
+                if (hasNetflix && hasDisney7) return { total: 300, label: 'Combo Trío Netflix + Disney 7 ESPN', individualSum };
+                if (hasNetflix && hasDisney3) return { total: 280, label: 'Combo Trío Netflix + Disney 3 ESPN', individualSum };
+                if (hasNetflix) return { total: 280, label: 'Combo Trío con Netflix', individualSum };
+                if (hasDisney7) return { total: 210, label: 'Combo Trío con Disney 7 ESPN', individualSum };
+                if (hasDisney3) return { total: 180, label: 'Combo Trío con Disney 3 ESPN', individualSum };
+                return { total: 150, label: 'Combo Trío Económico', individualSum };
+            }
+
+            // Cuartetos (4 platforms)
+            if (count === 4) {
+                if (hasNetflix && hasDisney7) return { total: 350, label: 'Combo Cuarteto Netflix + Disney 7 ESPN', individualSum };
+                if (hasNetflix && hasDisney3) return { total: 320, label: 'Combo Cuarteto Netflix + Disney 3 ESPN', individualSum };
+                if (hasNetflix) return { total: 320, label: 'Combo Cuarteto con Netflix', individualSum };
+                if (hasDisney7) return { total: 250, label: 'Combo Cuarteto con Disney 7 ESPN', individualSum };
+                if (hasDisney3) return { total: 220, label: 'Combo Cuarteto con Disney 3 ESPN', individualSum };
+                return { total: 200, label: 'Combo Cuarteto Económico', individualSum };
+            }
+
+            // 5 or 6 platforms proportional discount
+            const promoTotal = Math.round((individualSum * 0.72) / 5) * 5;
+            return { total: promoTotal, label: `Multi-Combo (${count} plataformas)`, individualSum };
+        };
+
+        // --- INITIALIZATION & PERSISTENCE ---
+        async function initApp() {
+            document.getElementById('txDate').value = getTodayStr();
+            document.getElementById('txFilterMonth').value = getTodayStr().slice(0, 7);
+            document.getElementById('maintDate').value = getTodayStr();
+
+            loadFromLocalStorage();
+            initPricingCalculatorUI();
+            renderAll();
+
+            // 1. Check user's custom Firebase JSON first
+            const customFbStr = localStorage.getItem('streamcontrol_custom_firebase_v1');
+            if (customFbStr) {
+                try {
+                    const customCfg = JSON.parse(customFbStr);
+                    await connectFirebaseInstance(customCfg, true);
+                    return;
+                } catch (e) {
+                    console.warn("Firebase personal inválido:", e);
+                }
+            }
+
+            // 2. Otherwise check environment Firebase if injected
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    await connectFirebaseInstance(firebaseConfig, false);
+                } else {
+                    updateSyncStatus('local', 'Guardado local activo');
+                }
+            } catch (err) {
+                updateSyncStatus('local', 'Guardado local activo');
+            }
+        }
+
+        window.connectFirebaseInstance = async function(firebaseConfig, isCustom) {
+            try {
+                for (const existingApp of getApps()) {
+                    await deleteApp(existingApp);
+                }
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+                window.appState.db = db;
+                window.appState.isCustomFirebase = isCustom;
+
+                if (!isCustom && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        window.appState.user = user;
+                        setupFirestoreListener(db, user.uid, isCustom);
+                    }
+                });
+            } catch (err) {
+                console.error("Error Firebase:", err);
+                updateSyncStatus('local', 'Error Firebase (Modo local)');
+                if (isCustom) showToast('Error conectando a tu Firebase. Revisa el JSON y Auth Anónimo.', 'error');
+            }
+        };
+
+        function setupFirestoreListener(db, userId, isCustom) {
+            const stateDocRef = isCustom
+                ? doc(db, 'streaming_cortez_data', 'main_state')
+                : doc(db, 'artifacts', window.appState.appId, 'users', userId, 'streaming_business', 'main_data');
+
+            onSnapshot(stateDocRef, (docSnap) => {
+                updateSyncStatus('cloud', isCustom ? 'Conectado a TU Firebase' : 'Sincronizado en la nube');
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    window.appState.accounts = data.accounts || [];
+                    window.appState.transactions = data.transactions || [];
+                    window.appState.maintenanceLogs = data.maintenanceLogs || [];
+                    saveToLocalStorage();
+                    renderAll();
+                } else if (window.appState.accounts.length > 0 || window.appState.transactions.length > 0 || window.appState.maintenanceLogs.length > 0) {
+                    window.persistState();
+                }
+            }, (error) => {
+                console.error("Error Firestore onSnapshot:", error);
+                updateSyncStatus('local', 'Respaldo local activo');
+            });
+        }
+
+        window.persistState = async function() {
+            saveToLocalStorage();
+            renderAll();
+
+            // Sync to Firestore if connected
+            if (window.appState.db && window.appState.user) {
+                try {
+                    const stateDocRef = window.appState.isCustomFirebase
+                        ? doc(window.appState.db, 'streaming_cortez_data', 'main_state')
+                        : doc(window.appState.db, 'artifacts', window.appState.appId, 'users', window.appState.user.uid, 'streaming_business', 'main_data');
+                    await setDoc(stateDocRef, {
+                        accounts: window.appState.accounts,
+                        transactions: window.appState.transactions,
+                        maintenanceLogs: window.appState.maintenanceLogs,
+                        updatedAt: new Date().toISOString()
+                    });
+                } catch (e) {
+                    console.error("Error guardando en Firestore:", e);
+                }
+            }
+
+            // Auto-sync to Google Sheets Webhook if configured
+            const sheetsUrl = localStorage.getItem('streamcontrol_sheets_url_v1');
+            if (sheetsUrl) {
+                window.pushToGoogleSheets(sheetsUrl, true);
+            }
+        };
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('streamcontrol_accounts_v1', JSON.stringify(window.appState.accounts));
+                localStorage.setItem('streamcontrol_transactions_v1', JSON.stringify(window.appState.transactions));
+                localStorage.setItem('streamcontrol_maintenance_v1', JSON.stringify(window.appState.maintenanceLogs));
+            } catch (e) {
+                console.warn("Error guardando localStorage:", e);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const acc = localStorage.getItem('streamcontrol_accounts_v1');
+                const txs = localStorage.getItem('streamcontrol_transactions_v1');
+                const maint = localStorage.getItem('streamcontrol_maintenance_v1');
+                if (acc) window.appState.accounts = JSON.parse(acc);
+                if (txs) window.appState.transactions = JSON.parse(txs);
+                if (maint) window.appState.maintenanceLogs = JSON.parse(maint);
+            } catch (e) {
+                console.warn("Error leyendo localStorage:", e);
+            }
+        }
+
+        function updateSyncStatus(mode, text) {
+            const dot = document.getElementById('syncStatusDot');
+            const label = document.getElementById('syncStatusText');
+            label.textContent = text;
+            dot.className = mode === 'cloud'
+                ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400'
+                : 'w-2 h-2 rounded-full bg-sky-400';
+        }
+
+        // --- RENDER ENGINE ---
+        function renderAll() {
+            updateKPIs();
+            renderAccounts();
+            renderMaintenance();
+            renderTransactions();
+            updateClientDatalist();
+            populateMaintenanceAccountDropdown();
+        }
+
+        function updateKPIs() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            window.appState.transactions.forEach(tx => {
+                const amt = parseFloat(tx.amount) || 0;
+                if (tx.type === 'income') totalIncome += amt;
+                else totalExpense += amt;
+            });
+
+            let totalMaintCost = 0;
+            (window.appState.maintenanceLogs || []).forEach(m => {
+                totalMaintCost += parseFloat(m.amount) || 0;
+            });
+
+            let totalProviderCost = 0;
+            window.appState.accounts.forEach(a => {
+                totalProviderCost += parseFloat(a.cost) || 0;
+            });
+
+            const net = totalIncome - totalExpense;
+            document.getElementById('kpiIncome').textContent = formatMoney(totalIncome);
+            document.getElementById('kpiExpense').textContent = formatMoney(totalExpense);
+            document.getElementById('kpiMaintenanceSub').textContent = `Incluye ${formatMoney(totalMaintCost)} mantenimiento`;
+
+            const netEl = document.getElementById('kpiNet');
+            netEl.textContent = formatMoney(net);
+            netEl.className = `text-xl sm:text-2xl font-extrabold ${net >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-500'}`;
+
+            // Maintenance KPIs
+            document.getElementById('maintProviderCost').textContent = formatMoney(totalProviderCost);
+            document.getElementById('maintPersonalCost').textContent = formatMoney(totalMaintCost);
+            const mMargEl = document.getElementById('maintRealMargin');
+            mMargEl.textContent = formatMoney(net);
+            mMargEl.className = `text-2xl font-extrabold mt-1 ${net >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
+
+            // Profile Occupancy & Alerts
+            let totalSlots = 0;
+            let occupiedSlots = 0;
+            let expiringCount = 0;
+            let expiredCount = 0;
+
+            window.appState.accounts.forEach(acc => {
+                (acc.profiles || []).forEach(prof => {
+                    totalSlots++;
+                    const st = getProfileStatus(prof);
+                    if (st.code !== 'available') occupiedSlots++;
+                    if (st.code === 'expiring') expiringCount++;
+                    if (st.code === 'expired') expiredCount++;
+                });
+            });
+
+            const availableSlots = totalSlots - occupiedSlots;
+            const occupancyPct = totalSlots > 0 ? Math.round((occupiedSlots / totalSlots) * 100) : 0;
+
+            document.getElementById('kpiOccupied').textContent = occupiedSlots;
+            document.getElementById('kpiTotalSlots').textContent = `/ ${totalSlots} ranuras`;
+            document.getElementById('kpiAvailableText').textContent = `${availableSlots} disponibles`;
+            document.getElementById('kpiOccupancyPct').textContent = `${occupancyPct}%`;
+
+            document.getElementById('globalInventorySummary').textContent =
+                `${window.appState.accounts.length} cuentas activas • ${occupiedSlots} perfiles ocupados • ${availableSlots} perfiles disponibles`;
+
+            document.getElementById('kpiAlerts').textContent = expiringCount + expiredCount;
+            document.getElementById('kpiExpiringBadge').textContent = `${expiringCount} por vencer`;
+            document.getElementById('kpiExpiredBadge').textContent = `${expiredCount} vencidos`;
+        }
+
+        function getProfileStatus(prof) {
+            if (!prof.clientName || !prof.clientName.trim()) {
+                return { code: 'available', label: 'Disponible', badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/20', dotClass: 'bg-sky-400', daysLeft: null };
+            }
+            if (!prof.nextDate) {
+                return { code: 'active', label: 'Activo', badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20', dotClass: 'bg-emerald-400', daysLeft: 30 };
+            }
+            const today = new Date(getTodayStr() + 'T00:00:00');
+            const next = new Date(prof.nextDate + 'T00:00:00');
+            const diffDays = Math.round((next - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { code: 'expired', label: `Vencido (${Math.abs(diffDays)}d)`, badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/20', dotClass: 'bg-rose-500 animate-pulse', daysLeft: diffDays };
+            }
+            if (diffDays <= 3) {
+                const text = diffDays === 0 ? 'Vence HOY' : `Vence en ${diffDays}d`;
+                return { code: 'expiring', label: text, badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/20', dotClass: 'bg-amber-400 animate-pulse', daysLeft: diffDays };
+            }
+            return { code: 'active', label: `Activo (${diffDays}d)`, badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20', dotClass: 'bg-emerald-400', daysLeft: diffDays };
+        }
+
+        function getPlatformBrandBadge(platform) {
+            const p = (platform || '').toLowerCase();
+            if (p.includes('netflix')) return { bg: 'bg-rose-600', icon: 'fa-solid fa-n' };
+            if (p.includes('disney')) return { bg: 'bg-blue-600', icon: 'fa-solid fa-wand-magic-sparkles' };
+            if (p.includes('hbo') || p.includes('max')) return { bg: 'bg-purple-600', icon: 'fa-solid fa-film' };
+            if (p.includes('prime')) return { bg: 'bg-sky-600', icon: 'fa-brands fa-amazon' };
+            if (p.includes('crunchy')) return { bg: 'bg-orange-500', icon: 'fa-solid fa-dragon' };
+            if (p.includes('paramount')) return { bg: 'bg-indigo-600', icon: 'fa-solid fa-mountain' };
+            if (p.includes('vix')) return { bg: 'bg-amber-600', icon: 'fa-solid fa-play' };
+            if (p.includes('spotify')) return { bg: 'bg-emerald-600', icon: 'fa-brands fa-spotify' };
+            return { bg: 'bg-slate-600', icon: 'fa-solid fa-tv' };
+        }
+
+        function renderAccounts() {
+            const grid = document.getElementById('accountsGrid');
+            const emptyState = document.getElementById('emptyAccountsState');
+            const search = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+            const filter = window.appState.filterStatus;
+
+            if (window.appState.accounts.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            let html = '';
+            window.appState.accounts.forEach(acc => {
+                const accountMatchesSearch = !search ||
+                    acc.platform.toLowerCase().includes(search) ||
+                    acc.email.toLowerCase().includes(search) ||
+                    (acc.provider || '').toLowerCase().includes(search);
+
+                const matchingProfiles = (acc.profiles || []).filter(prof => {
+                    const st = getProfileStatus(prof);
+                    const matchesFilter = filter === 'all' || st.code === filter;
+                    const matchesText = !search ||
+                        accountMatchesSearch ||
+                        (prof.name || '').toLowerCase().includes(search) ||
+                        (prof.clientName || '').toLowerCase().includes(search) ||
+                        (prof.clientPhone || '').toLowerCase().includes(search);
+                    return matchesFilter && matchesText;
+                });
+
+                if (matchingProfiles.length === 0 && !(filter === 'all' && accountMatchesSearch)) return;
+
+                const profilesToShow = (filter === 'all' && accountMatchesSearch) ? acc.profiles : matchingProfiles;
+                const brand = getPlatformBrandBadge(acc.platform);
+                const isPwdVisible = !!window.appState.visiblePasswords[acc.id];
+
+                // Per-account live counters
+                const accTotal = (acc.profiles || []).length;
+                const accOccupied = (acc.profiles || []).filter(p => getProfileStatus(p).code !== 'available').length;
+                const accAvailable = accTotal - accOccupied;
+                const accProjectedRevenue = (acc.profiles || []).reduce((sum, p) => sum + (getProfileStatus(p).code !== 'available' ? (parseFloat(p.amount) || 0) : 0), 0);
+
+                html += `
+                <article class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-3xl overflow-hidden shadow-sm flex flex-col">
+                    <!-- Account Card Header -->
+                    <div class="p-4 sm:p-5 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200 dark:border-darkborder">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-11 h-11 rounded-2xl ${brand.bg} text-white flex items-center justify-center text-lg shadow-md shrink-0">
+                                    <i class="${brand.icon}"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="font-extrabold text-base truncate">${escapeHtml(acc.platform)}</h3>
+                                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                            Costo: ${formatMoney(acc.cost)}
+                                        </span>
+                                        ${acc.provider ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400">Prov: ${escapeHtml(acc.provider)}</span>` : ''}
+                                    </div>
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-400">
+                                            ${accOccupied} ocupados
+                                        </span>
+                                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${accAvailable > 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-500/15 text-slate-400'}">
+                                            ${accAvailable} disponibles
+                                        </span>
+                                        ${acc.renewalDate ? `<span class="text-[11px] text-slate-400">• Renueva: ${formatDateNice(acc.renewalDate)}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="openAccountModal('${acc.id}')" class="p-2 rounded-xl text-slate-400 hover:text-indigo-400 hover:bg-indigo-500/10 transition" title="Editar cuenta">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                                <button onclick="deleteAccount('${acc.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="Eliminar cuenta">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Credentials Bar -->
+                        <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder">
+                                <span class="truncate text-slate-600 dark:text-slate-300 font-medium">${escapeHtml(acc.email)}</span>
+                                <button onclick="copyText('${escapeJs(acc.email)}', 'Correo copiado')" class="text-slate-400 hover:text-indigo-400 ml-2 shrink-0" title="Copiar correo">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder">
+                                <span class="truncate font-mono text-slate-600 dark:text-slate-300">${isPwdVisible ? escapeHtml(acc.password) : '••••••••••'}</span>
+                                <div class="flex items-center gap-2 ml-2 shrink-0">
+                                    <button onclick="togglePasswordVisibility('${acc.id}')" class="text-slate-400 hover:text-indigo-400" title="Mostrar/Ocultar contraseña">
+                                        <i class="fa-regular ${isPwdVisible ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                                    </button>
+                                    <button onclick="copyText('${escapeJs(acc.password)}', 'Contraseña copiada')" class="text-slate-400 hover:text-indigo-400" title="Copiar contraseña">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profiles List -->
+                    <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            ${profilesToShow.map(prof => renderProfileSlotCard(acc, prof)).join('')}
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-darkborder flex items-center justify-between gap-2">
+                            <div class="text-xs text-slate-400 font-medium">
+                                <span class="text-slate-700 dark:text-slate-200 font-bold">${accOccupied}/${accTotal}</span> ocupados • Ingreso ciclo: <span class="text-emerald-500 font-bold">${formatMoney(accProjectedRevenue)}</span>
+                            </div>
+                            <button onclick="addProfileSlot('${acc.id}')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 shrink-0">
+                                <i class="fa-solid fa-plus"></i> Agregar perfil
+                            </button>
+                        </div>
+                    </div>
+                </article>`;
+            });
+
+            grid.innerHTML = html;
+        }
+
+        function renderProfileSlotCard(acc, prof) {
+            const st = getProfileStatus(prof);
+            const isAvailable = st.code === 'available';
+
+            if (isAvailable) {
+                return `
+                <div class="p-3.5 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-darkbg/50 flex flex-col justify-between gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHtml(prof.name)}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.badgeClass}">Disponible</span>
+                    </div>
+                    <button onclick="openProfileModal('${acc.id}', '${prof.id}')" class="w-full py-2 rounded-xl bg-indigo-600/10 hover:bg-indigo-600 text-indigo-500 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-user-plus"></i> Asignar Cliente
+                    </button>
+                </div>`;
+            }
+
+            return `
+            <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-darkborder bg-slate-50 dark:bg-darkbg flex flex-col justify-between gap-2.5">
+                <div>
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-2 h-2 rounded-full ${st.dotClass} shrink-0"></span>
+                            <span class="text-xs font-extrabold truncate">${escapeHtml(prof.name)}</span>
+                            ${prof.pin ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-500">PIN:${escapeHtml(prof.pin)}</span>` : ''}
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.badgeClass} shrink-0">${st.label}</span>
+                    </div>
+
+                    <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(prof.clientName)}</div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-400 mt-0.5">
+                        <span>Pago: <strong class="text-emerald-500">${formatMoney(prof.amount)}</strong></span>
+                        <span>Vence: ${formatDateNice(prof.nextDate)}</span>
+                    </div>
+                    ${prof.isSpecialPrice ? `<span class="inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">Precio Especial</span>` : ''}
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="flex items-center gap-1.5 pt-2 border-t border-slate-200/70 dark:border-darkborder">
+                    <button onclick="renewProfile30Days('${acc.id}', '${prof.id}')" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition" title="Renovar +30 días y registrar ingreso">
+                        +30d
+                    </button>
+                    <button onclick="sendWhatsAppReminder('${acc.id}', '${prof.id}')" class="py-1.5 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-500 hover:text-white text-xs transition" title="Enviar mensaje WhatsApp">
+                        <i class="fa-brands fa-whatsapp"></i>
+                    </button>
+                    <button onclick="openProfileModal('${acc.id}', '${prof.id}')" class="py-1.5 px-2.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-500 dark:text-slate-300 text-xs transition" title="Editar perfil">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // --- MASTER ACCOUNT CRUD ---
+        window.openAccountModal = function(accountId = null) {
+            const modal = document.getElementById('accountModal');
+            const title = document.getElementById('accountModalTitle');
+            const slotsContainer = document.getElementById('initialSlotsContainer');
+            const expenseWrapper = document.getElementById('accLogExpenseWrapper');
+
+            if (accountId) {
+                const acc = window.appState.accounts.find(a => a.id === accountId);
+                if (!acc) return;
+                title.textContent = 'Editar Cuenta Maestra';
+                document.getElementById('editAccountId').value = acc.id;
+                document.getElementById('accPlatform').value = acc.platform;
+                document.getElementById('accEmail').value = acc.email;
+                document.getElementById('accPassword').value = acc.password;
+                document.getElementById('accProvider').value = acc.provider || '';
+                document.getElementById('accCost').value = acc.cost;
+                document.getElementById('accMaintCost').value = acc.maintCost || 0;
+                document.getElementById('accRenewalDate').value = acc.renewalDate || getTodayStr();
+                slotsContainer.classList.add('hidden');
+                expenseWrapper.classList.add('hidden');
+            } else {
+                title.textContent = 'Añadir Cuenta Nueva';
+                document.getElementById('editAccountId').value = '';
+                document.getElementById('accPlatform').value = 'Netflix';
+                document.getElementById('accInitialSlots').value = 4;
+                document.getElementById('accEmail').value = '';
+                document.getElementById('accPassword').value = '';
+                document.getElementById('accProvider').value = '';
+                document.getElementById('accCost').value = 0;
+                document.getElementById('accMaintCost').value = 0;
+                document.getElementById('accRenewalDate').value = addDaysToDateStr(getTodayStr(), 30);
+                document.getElementById('accLogExpense').checked = true;
+                slotsContainer.classList.remove('hidden');
+                expenseWrapper.classList.remove('hidden');
+            }
+            modal.classList.remove('hidden');
+        };
+
+        window.closeAccountModal = function() {
+            document.getElementById('accountModal').classList.add('hidden');
+        };
+
+        window.saveAccount = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('editAccountId').value;
+            const platform = document.getElementById('accPlatform').value;
+            const email = document.getElementById('accEmail').value.trim();
+            const password = document.getElementById('accPassword').value.trim();
+            const provider = document.getElementById('accProvider').value.trim();
+            const cost = parseFloat(document.getElementById('accCost').value) || 0;
+            const maintCost = parseFloat(document.getElementById('accMaintCost').value) || 0;
+            const renewalDate = document.getElementById('accRenewalDate').value;
+
+            if (id) {
+                const acc = window.appState.accounts.find(a => a.id === id);
+                if (acc) {
+                    acc.platform = platform;
+                    acc.email = email;
+                    acc.password = password;
+                    acc.provider = provider;
+                    acc.cost = cost;
+                    acc.maintCost = maintCost;
+                    acc.renewalDate = renewalDate;
+                }
+                showToast('Cuenta maestra actualizada', 'success');
+            } else {
+                const slotCount = parseInt(document.getElementById('accInitialSlots').value, 10) || 4;
+                const profiles = [];
+                for (let i = 1; i <= slotCount; i++) {
+                    profiles.push({
+                        id: generateId(),
+                        name: `Perfil ${i}`,
+                        pin: '',
+                        clientName: '',
+                        clientPhone: '',
+                        amount: 0,
+                        paidDate: '',
+                        nextDate: '',
+                        isNewClient: false,
+                        isSpecialPrice: false
+                    });
+                }
+                const newAccId = generateId();
+                window.appState.accounts.unshift({
+                    id: newAccId,
+                    platform,
+                    email,
+                    password,
+                    provider,
+                    cost,
+                    maintCost,
+                    renewalDate,
+                    profiles
+                });
+
+                if (document.getElementById('accLogExpense').checked && cost > 0) {
+                    window.appState.transactions.unshift({
+                        id: generateId(),
+                        type: 'expense',
+                        concept: `Cuenta madre ${platform} (${email})`,
+                        category: 'Cuenta Madre',
+                        amount: cost,
+                        date: getTodayStr()
+                    });
+                }
+
+                if (maintCost > 0) {
+                    window.appState.maintenanceLogs.unshift({
+                        id: generateId(),
+                        accountId: newAccId,
+                        accountLabel: `${platform} (${email})`,
+                        type: 'Mantenimiento Inicial',
+                        description: 'Costo inicial de apertura/reventa',
+                        amount: maintCost,
+                        date: getTodayStr()
+                    });
+                    if (document.getElementById('accLogExpense').checked) {
+                        window.appState.transactions.unshift({
+                            id: generateId(),
+                            type: 'expense',
+                            concept: `Mantenimiento ${platform} (${email})`,
+                            category: 'Mantenimiento Reventa',
+                            amount: maintCost,
+                            date: getTodayStr()
+                        });
+                    }
+                }
+                showToast(`Cuenta ${platform} creada con ${slotCount} perfiles`, 'success');
+            }
+
+            closeAccountModal();
+            window.persistState();
+        };
+
+        window.deleteAccount = function(accountId) {
+            openConfirmModal(
+                'Eliminar Cuenta Maestra',
+                'Se eliminará esta cuenta y todos sus perfiles asignados. ¿Deseas continuar?',
+                () => {
+                    window.appState.accounts = window.appState.accounts.filter(a => a.id !== accountId);
+                    window.persistState();
+                    showToast('Cuenta eliminada', 'info');
+                }
+            );
+        };
+
+        window.addProfileSlot = function(accountId) {
+            const acc = window.appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+            const nextNum = (acc.profiles || []).length + 1;
+            acc.profiles.push({
+                id: generateId(),
+                name: `Perfil ${nextNum}`,
+                pin: '',
+                clientName: '',
+                clientPhone: '',
+                amount: 0,
+                paidDate: '',
+                nextDate: '',
+                isNewClient: false,
+                isSpecialPrice: false
+            });
+            window.persistState();
+            showToast(`Perfil ${nextNum} agregado`, 'success');
+        };
+
+        window.togglePasswordVisibility = function(accountId) {
+            window.appState.visiblePasswords[accountId] = !window.appState.visiblePasswords[accountId];
+            renderAccounts();
+        };
+
+        // --- PROFILE ASSIGNMENT, COMBO DETECTION & SPECIAL PRICING ---
+        window.openProfileModal = function(accountId, profileId) {
+            const acc = window.appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+            const prof = acc.profiles.find(p => p.id === profileId);
+            if (!prof) return;
+
+            document.getElementById('profAccountId').value = accountId;
+            document.getElementById('profId').value = profileId;
+            document.getElementById('profileModalTitle').textContent = prof.clientName ? `Editar ${prof.name}` : `Asignar ${prof.name}`;
+            document.getElementById('profileModalSubtitle').textContent = `${acc.platform} • ${acc.email}`;
+
+            document.getElementById('profName').value = prof.name || '';
+            document.getElementById('profPin').value = prof.pin || '';
+            document.getElementById('profClientName').value = prof.clientName || '';
+            document.getElementById('profClientPhone').value = prof.clientPhone || '';
+
+            const isOccupied = !!(prof.clientName && prof.clientName.trim());
+            document.getElementById('profIsNewClient').checked = !isOccupied;
+            document.getElementById('profIsSpecialPrice').checked = !!prof.isSpecialPrice;
+
+            document.getElementById('profPaidDate').value = prof.paidDate || getTodayStr();
+            document.getElementById('profNextDate').value = prof.nextDate || addDaysToDateStr(getTodayStr(), 30);
+            document.getElementById('profLogIncome').checked = !isOccupied;
+
+            const releaseBtn = document.getElementById('profReleaseBtn');
+            if (isOccupied) releaseBtn.classList.remove('hidden');
+            else releaseBtn.classList.add('hidden');
+
+            if (isOccupied) {
+                document.getElementById('profAmount').value = prof.amount || 0;
+                document.getElementById('profPricingHint').textContent = prof.isSpecialPrice
+                    ? 'Tarifa especial manual activa. Se conservará este monto al renovar +30d.'
+                    : 'Tarifa actual del perfil.';
+            } else {
+                recalculateProfileRate();
+            }
+
+            document.getElementById('profileModal').classList.remove('hidden');
+        };
+
+        window.closeProfileModal = function() {
+            document.getElementById('profileModal').classList.add('hidden');
+        };
+
+        window.handlePricingToggle = function(source) {
+            const newCb = document.getElementById('profIsNewClient');
+            const specCb = document.getElementById('profIsSpecialPrice');
+            const amountInput = document.getElementById('profAmount');
+            const hint = document.getElementById('profPricingHint');
+
+            if (source === 'special' && specCb.checked) {
+                newCb.checked = false;
+                hint.textContent = 'Modo Precio Especial: escribe el monto manual (ej. C$200) y se respetará en cada renovación.';
+                amountInput.focus();
+                amountInput.select();
+            } else if (source === 'new' && newCb.checked) {
+                specCb.checked = false;
+                recalculateProfileRate();
+            } else {
+                hint.textContent = 'Puedes editar el monto libremente.';
+            }
+        };
+
+        window.recalculateProfileRate = function() {
+            const isNew = document.getElementById('profIsNewClient').checked;
+            const isSpecial = document.getElementById('profIsSpecialPrice').checked;
+            if (!isNew || isSpecial) return;
+
+            const accountId = document.getElementById('profAccountId').value;
+            const profileId = document.getElementById('profId').value;
+            const clientName = (document.getElementById('profClientName').value || '').trim().toLowerCase();
+            const acc = window.appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+
+            const hint = document.getElementById('profPricingHint');
+            const amountInput = document.getElementById('profAmount');
+
+            // Find all active platforms belonging to this same client
+            let clientPlatforms = [acc.platform];
+            let existingComboPaid = 0;
+
+            if (clientName) {
+                window.appState.accounts.forEach(a => {
+                    (a.profiles || []).forEach(p => {
+                        if (p.id !== profileId && (p.clientName || '').trim().toLowerCase() === clientName) {
+                            clientPlatforms.push(a.platform);
+                            existingComboPaid += parseFloat(p.amount) || 0;
+                        }
+                    });
+                });
+            }
+
+            if (clientPlatforms.length > 1) {
+                const combo = window.calculateComboPackagePrice(clientPlatforms);
+                const differential = Math.max(0, combo.total - existingComboPaid);
+                amountInput.value = differential > 0 ? differential : combo.total;
+                hint.textContent = `¡${combo.label} detectado! Total combo: C$${combo.total} (${clientPlatforms.join(' + ')}).`;
+            } else {
+                const singlePrice = BASE_PRICES[acc.platform] || 100;
+                amountInput.value = singlePrice;
+                hint.textContent = `Tarifa oficial individual ${acc.platform}: C$${singlePrice}.`;
+            }
+        };
+
+        window.autoCalculateNextDate = function() {
+            const paid = document.getElementById('profPaidDate').value;
+            if (paid) {
+                document.getElementById('profNextDate').value = addDaysToDateStr(paid, 30);
+            }
+        };
+
+        window.saveProfile = function(e) {
+            e.preventDefault();
+            const accountId = document.getElementById('profAccountId').value;
+            const profileId = document.getElementById('profId').value;
+            const acc = window.appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+            const prof = acc.profiles.find(p => p.id === profileId);
+            if (!prof) return;
+
+            const clientName = document.getElementById('profClientName').value.trim();
+            const amount = parseFloat(document.getElementById('profAmount').value) || 0;
+            const paidDate = document.getElementById('profPaidDate').value || getTodayStr();
+            const nextDate = document.getElementById('profNextDate').value || addDaysToDateStr(paidDate, 30);
+
+            prof.name = document.getElementById('profName').value.trim() || prof.name;
+            prof.pin = document.getElementById('profPin').value.trim();
+            prof.clientName = clientName;
+            prof.clientPhone = document.getElementById('profClientPhone').value.trim();
+            prof.amount = clientName ? amount : 0;
+            prof.paidDate = clientName ? paidDate : '';
+            prof.nextDate = clientName ? nextDate : '';
+            prof.isNewClient = document.getElementById('profIsNewClient').checked;
+            prof.isSpecialPrice = document.getElementById('profIsSpecialPrice').checked;
+
+            if (clientName && document.getElementById('profLogIncome').checked && amount > 0) {
+                window.appState.transactions.unshift({
+                    id: generateId(),
+                    type: 'income',
+                    concept: `${acc.platform} (${prof.name}) - ${clientName}`,
+                    category: prof.isSpecialPrice ? 'Precio Especial' : 'Alquiler Perfil',
+                    amount: amount,
+                    date: paidDate
+                });
+            }
+
+            closeProfileModal();
+            window.persistState();
+            showToast(clientName ? `Perfil asignado a ${clientName}` : 'Perfil actualizado', 'success');
+        };
+
+        window.releaseCurrentProfile = function() {
+            const accountId = document.getElementById('profAccountId').value;
+            const profileId = document.getElementById('profId').value;
+            const acc = window.appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+            const prof = acc.profiles.find(p => p.id === profileId);
+            if (!prof) return;
+
+            prof.clientName = '';
+            prof.clientPhone = '';
+            prof.amount = 0;
+            prof.paidDate = '';
+            prof.nextDate = '';
+            prof.isNewClient = false;
+            prof.isSpecialPrice = false;
+
+            closeProfileModal();
+            window.persistState();
+            showToast('Perfil liberado y disponible', 'info');
+        };
+
+        window.renewProfile30Days = function(accountId, profileId) {
+            const acc = window.appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+            const prof = acc.profiles.find(p => p.id === profileId);
+            if (!prof || !prof.clientName) return;
+
+            const today = getTodayStr();
+            const baseDate = (prof.nextDate && prof.nextDate > today) ? prof.nextDate : today;
+            const newNextDate = addDaysToDateStr(baseDate, 30);
+            const renewalAmount = parseFloat(prof.amount) || (BASE_PRICES[acc.platform] || 100);
+
+            prof.paidDate = today;
+            prof.nextDate = newNextDate;
+
+            if (renewalAmount > 0) {
+                window.appState.transactions.unshift({
+                    id: generateId(),
+                    type: 'income',
+                    concept: `Renovación +30d ${acc.platform} (${prof.name}) - ${prof.clientName}`,
+                    category: prof.isSpecialPrice ? 'Precio Especial' : 'Alquiler Perfil',
+                    amount: renewalAmount,
+                    date: today
+                });
+            }
+
+            window.persistState();
+            showToast(`Renovado +30d para ${prof.clientName} (${formatMoney(renewalAmount)})`, 'success');
+        };
+
+        window.sendWhatsAppReminder = function(accountId, profileId) {
+            const acc = window.appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+            const prof = acc.profiles.find(p => p.id === profileId);
+            if (!prof) return;
+
+            const st = getProfileStatus(prof);
+            let msg = '';
+            if (st.code === 'expired' || st.code === 'expiring') {
+                msg = `¡Hola ${prof.clientName}! 👋 Te saludamos de *Streaming Cortez*. Te recordamos que tu perfil *${prof.name}* de *${acc.platform}* ${st.code === 'expired' ? 'venció el' : 'vence el'} *${formatDateNice(prof.nextDate)}* (Monto: *${formatMoney(prof.amount)}*). Avísanos si deseas renovar tus próximos 30 días 🎬✨`;
+            } else {
+                msg = `¡Hola ${prof.clientName}! 🎬 Aquí tienes los datos de tu acceso de *Streaming Cortez*:\n\n📺 *Plataforma:* ${acc.platform}\n📧 *Correo:* ${acc.email}\n🔑 *Contraseña:* ${acc.password}\n👤 *Perfil:* ${prof.name}${prof.pin ? `\n🔢 *PIN:* ${prof.pin}` : ''}\n📅 *Próximo pago:* ${formatDateNice(prof.nextDate)}\n\n¡Que lo disfrutes! 🍿`;
+            }
+
+            const phone = (prof.clientPhone || '').replace(/\D/g, '');
+            const url = phone
+                ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+                : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank');
+        };
+
+        // --- MAINTENANCE LOGS ---
+        function populateMaintenanceAccountDropdown() {
+            const sel = document.getElementById('maintAccountSelect');
+            if (!sel) return;
+            const prev = sel.value;
+            let opts = `<option value="general">General del Negocio (Todas las cuentas)</option>`;
+            window.appState.accounts.forEach(acc => {
+                opts += `<option value="${acc.id}">${escapeHtml(acc.platform)} • ${escapeHtml(acc.email)}</option>`;
+            });
+            sel.innerHTML = opts;
+            if (prev) sel.value = prev;
+        }
+
+        window.saveMaintenanceCost = function(e) {
+            e.preventDefault();
+            const accountId = document.getElementById('maintAccountSelect').value;
+            const type = document.getElementById('maintType').value;
+            const description = document.getElementById('maintDescription').value.trim();
+            const amount = parseFloat(document.getElementById('maintAmount').value) || 0;
+            const date = document.getElementById('maintDate').value || getTodayStr();
+            const logExpense = document.getElementById('maintLogExpense').checked;
+
+            if (!description || amount <= 0) return;
+
+            let accountLabel = 'General del Negocio';
+            if (accountId !== 'general') {
+                const acc = window.appState.accounts.find(a => a.id === accountId);
+                if (acc) accountLabel = `${acc.platform} (${acc.email})`;
+            }
+
+            window.appState.maintenanceLogs.unshift({
+                id: generateId(),
+                accountId,
+                accountLabel,
+                type,
+                description,
+                amount,
+                date
+            });
+
+            if (logExpense) {
+                window.appState.transactions.unshift({
+                    id: generateId(),
+                    type: 'expense',
+                    concept: `[Mantenimiento] ${type}: ${description}`,
+                    category: 'Mantenimiento Reventa',
+                    amount,
+                    date
+                });
+            }
+
+            document.getElementById('maintDescription').value = '';
+            document.getElementById('maintAmount').value = '';
+            window.persistState();
+            showToast('Costo de mantenimiento registrado', 'success');
+        };
+
+        window.deleteMaintenanceLog = function(logId) {
+            openConfirmModal(
+                'Eliminar Mantenimiento',
+                '¿Deseas eliminar este costo de mantenimiento?',
+                () => {
+                    window.appState.maintenanceLogs = window.appState.maintenanceLogs.filter(m => m.id !== logId);
+                    window.persistState();
+                    showToast('Registro eliminado', 'info');
+                }
+            );
+        };
+
+        window.renderMaintenance = function() {
+            const tbody = document.getElementById('maintenanceTableBody');
+            const emptyState = document.getElementById('emptyMaintenanceState');
+            const search = (document.getElementById('maintSearchInput')?.value || '').toLowerCase().trim();
+
+            const filtered = [...(window.appState.maintenanceLogs || [])]
+                .filter(m => !search ||
+                    (m.type || '').toLowerCase().includes(search) ||
+                    (m.description || '').toLowerCase().includes(search) ||
+                    (m.accountLabel || '').toLowerCase().includes(search))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(m => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-2 text-xs text-slate-400 whitespace-nowrap">${formatDateNice(m.date)}</td>
+                    <td class="py-3 px-2">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-400">${escapeHtml(m.type)}</span>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(m.accountLabel)}</div>
+                    </td>
+                    <td class="py-3 px-2 text-xs sm:text-sm font-medium">${escapeHtml(m.description)}</td>
+                    <td class="py-3 px-2 text-right font-extrabold text-rose-500 whitespace-nowrap">-${formatMoney(m.amount)}</td>
+                    <td class="py-3 px-2 text-center">
+                        <button onclick="deleteMaintenanceLog('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        // --- PRICING CALCULATOR ---
+        function initPricingCalculatorUI() {
+            const container = document.getElementById('calcPlatformsList');
+            if (!container) return;
+            const platforms = ['Netflix', 'Disney+', 'Prime Video', 'HBO Max', 'Paramount+', 'Crunchyroll', 'ViX'];
+
+            container.innerHTML = platforms.map(p => {
+                const checked = window.appState.calcSelected.includes(p);
+                return `
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border ${checked ? 'border-indigo-500 bg-indigo-500/10 text-indigo-400' : 'border-slate-200 dark:border-darkborder bg-slate-50 dark:bg-darkbg'} cursor-pointer text-xs font-bold transition">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCalcPlatform('${p}')" class="w-4 h-4 rounded text-indigo-600">
+                    <span>${p}</span>
+                </label>`;
+            }).join('');
+
+            updateComboCalculatorResult();
+        }
+
+        window.setCalcDisneyTier = function(tier) {
+            window.appState.calcDisneyTier = tier;
+            document.getElementById('calcDisney3Btn').className = tier === 3
+                ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white'
+                : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-500';
+            document.getElementById('calcDisney7Btn').className = tier === 7
+                ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white'
+                : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-500';
+            updateComboCalculatorResult();
+        };
+
+        window.toggleCalcPlatform = function(plat) {
+            const idx = window.appState.calcSelected.indexOf(plat);
+            if (idx >= 0) window.appState.calcSelected.splice(idx, 1);
+            else window.appState.calcSelected.push(plat);
+            initPricingCalculatorUI();
+        };
+
+        function updateComboCalculatorResult() {
+            const mapped = window.appState.calcSelected.map(p =>
+                p === 'Disney+' ? `Disney+ (${window.appState.calcDisneyTier} ESPN)` : p
+            );
+            const res = window.calculateComboPackagePrice(mapped);
+            document.getElementById('calcComboLabel').textContent = res.label;
+            document.getElementById('calcComboTotal').textContent = `C$${res.total}`;
+            const saving = res.individualSum - res.total;
+            document.getElementById('calcComboSaving').textContent = saving > 0
+                ? `Ahorras C$${saving} respecto al precio individual (C$${res.individualSum})`
+                : '';
+        }
+
+        window.copyQuoteToWhatsApp = function() {
+            if (window.appState.calcSelected.length === 0) {
+                showToast('Selecciona al menos una plataforma', 'error');
+                return;
+            }
+            const mapped = window.appState.calcSelected.map(p =>
+                p === 'Disney+' ? `Disney+ (${window.appState.calcDisneyTier} ESPN)` : p
+            );
+            const res = window.calculateComboPackagePrice(mapped);
+            const msg = `🎬 *Cotización Streaming Cortez* 🍿\n\n✅ *Paquete:* ${res.label}\n📺 *Plataformas:* ${mapped.join(' + ')}\n💰 *Total por 30 días:* C$${res.total}\n\n💳 Pagos disponibles vía *BAC, LAFISE o Billetera Móvil*. ¿Te lo activamos hoy? 🚀`;
+            copyText(msg, 'Cotización copiada para WhatsApp');
+        };
+
+        // --- FINANCES ---
+        window.setTxType = function(type) {
+            document.getElementById('txType').value = type;
+            document.getElementById('txTypeIncomeBtn').className = type === 'income'
+                ? 'py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition'
+                : 'py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-darkbg text-slate-500 border border-slate-200 dark:border-darkborder transition';
+            document.getElementById('txTypeExpenseBtn').className = type === 'expense'
+                ? 'py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 text-white transition'
+                : 'py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-darkbg text-slate-500 border border-slate-200 dark:border-darkborder transition';
+        };
+
+        window.saveTransaction = function(e) {
+            e.preventDefault();
+            const type = document.getElementById('txType').value;
+            const concept = document.getElementById('txConcept').value.trim();
+            const category = document.getElementById('txCategory').value;
+            const amount = parseFloat(document.getElementById('txAmount').value) || 0;
+            const date = document.getElementById('txDate').value || getTodayStr();
+
+            if (!concept || amount <= 0) return;
+
+            window.appState.transactions.unshift({
+                id: generateId(),
+                type,
+                concept,
+                category,
+                amount,
+                date
+            });
+
+            document.getElementById('txConcept').value = '';
+            document.getElementById('txAmount').value = '';
+            window.persistState();
+            showToast(type === 'income' ? 'Ingreso registrado' : 'Egreso registrado', 'success');
+        };
+
+        window.deleteTransaction = function(txId) {
+            openConfirmModal(
+                'Eliminar Movimiento',
+                '¿Deseas eliminar este movimiento financiero?',
+                () => {
+                    window.appState.transactions = window.appState.transactions.filter(t => t.id !== txId);
+                    window.persistState();
+                    showToast('Movimiento eliminado', 'info');
+                }
+            );
+        };
+
+        window.clearTxMonthFilter = function() {
+            document.getElementById('txFilterMonth').value = '';
+            renderTransactions();
+        };
+
+        window.renderTransactions = function() {
+            const tbody = document.getElementById('transactionsTableBody');
+            const emptyState = document.getElementById('emptyTransactionsState');
+            const filterType = document.getElementById('txFilterType').value;
+            const filterMonth = document.getElementById('txFilterMonth').value;
+
+            const filtered = [...window.appState.transactions]
+                .filter(tx => {
+                    if (filterType !== 'all' && tx.type !== filterType) return false;
+                    if (filterMonth && !(tx.date || '').startsWith(filterMonth)) return false;
+                    return true;
+                })
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(tx => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-2 text-xs text-slate-400 whitespace-nowrap">${formatDateNice(tx.date)}</td>
+                    <td class="py-3 px-2">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${tx.type === 'income' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+                            ${escapeHtml(tx.category)}
+                        </span>
+                    </td>
+                    <td class="py-3 px-2 text-xs sm:text-sm font-medium">${escapeHtml(tx.concept)}</td>
+                    <td class="py-3 px-2 text-right font-extrabold whitespace-nowrap ${tx.type === 'income' ? 'text-emerald-500' : 'text-rose-500'}">
+                        ${tx.type === 'income' ? '+' : '-'}${formatMoney(tx.amount)}
+                    </td>
+                    <td class="py-3 px-2 text-center">
+                        <button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        // --- GOOGLE SHEETS & FIREBASE SYNC MODAL ---
+        window.openCloudConfigModal = function() {
+            document.getElementById('googleSheetsWebhookInput').value = localStorage.getItem('streamcontrol_sheets_url_v1') || '';
+            document.getElementById('customFirebaseConfigInput').value = localStorage.getItem('streamcontrol_custom_firebase_v1') || '';
+            document.getElementById('cloudConfigModal').classList.remove('hidden');
+        };
+
+        window.closeCloudConfigModal = function() {
+            document.getElementById('cloudConfigModal').classList.add('hidden');
+        };
+
+        window.switchCloudTab = function(tab) {
+            document.getElementById('cloudTab-sheets').classList.toggle('hidden', tab !== 'sheets');
+            document.getElementById('cloudTab-firebase').classList.toggle('hidden', tab !== 'firebase');
+            document.getElementById('cloudTabBtn-sheets').className = tab === 'sheets'
+                ? 'flex-1 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition'
+                : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+            document.getElementById('cloudTabBtn-firebase').className = tab === 'firebase'
+                ? 'flex-1 py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+                : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+        };
+
+        window.saveGoogleSheetsConfig = function() {
+            const url = document.getElementById('googleSheetsWebhookInput').value.trim();
+            if (!url) {
+                localStorage.removeItem('streamcontrol_sheets_url_v1');
+                showToast('URL de Google Sheets eliminada', 'info');
+                return;
+            }
+            localStorage.setItem('streamcontrol_sheets_url_v1', url);
+            showToast('URL guardada. Sincronizando con Sheets...', 'success');
+            window.pushToGoogleSheets(url, false);
+        };
+
+        window.pushToGoogleSheets = async function(url, silent = false) {
+            const targetUrl = url || localStorage.getItem('streamcontrol_sheets_url_v1');
+            if (!targetUrl) {
+                if (!silent) showToast('Primero pega y guarda la URL de Apps Script', 'error');
+                return;
+            }
+            try {
+                await fetch(targetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        updatedAt: new Date().toISOString(),
+                        accounts: window.appState.accounts,
+                        transactions: window.appState.transactions,
+                        maintenanceLogs: window.appState.maintenanceLogs
+                    })
+                });
+                if (!silent) showToast('Datos enviados a Google Sheets correctamente', 'success');
+            } catch (e) {
+                console.error(e);
+                if (!silent) showToast('Error al enviar datos a Google Sheets', 'error');
+            }
+        };
+
+        window.syncNowToGoogleSheets = function() {
+            window.pushToGoogleSheets(null, false);
+        };
+
+        window.copyAppsScriptCode = function() {
+            const code = `function doPost(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var data = JSON.parse(e.postData.contents);
+
+    // 1. Hoja de Perfiles y Cuentas
+    var sheetPerfiles = ss.getSheetByName("Perfiles") || ss.insertSheet("Perfiles");
+    sheetPerfiles.clear();
+    sheetPerfiles.appendRow([
+      "Plataforma", "Correo Cuenta", "Contraseña", "Perfil", "PIN",
+      "Cliente", "WhatsApp", "Monto (C$)", "Tipo Tarifa", "Fecha Pago", "Próximo Cobro", "Estado"
+    ]);
+    (data.accounts || []).forEach(function(acc) {
+      (acc.profiles || []).forEach(function(p) {
+        sheetPerfiles.appendRow([
+          acc.platform || "",
+          acc.email || "",
+          acc.password || "",
+          p.name || "",
+          p.pin || "",
+          p.clientName || "Disponible",
+          p.clientPhone || "",
+          p.amount || 0,
+          p.isSpecialPrice ? "Precio Especial" : "Tarifa Estándar",
+          p.paidDate || "",
+          p.nextDate || "",
+          p.clientName ? "Ocupado" : "Disponible"
+        ]);
+      });
+    });
+
+    // 2. Hoja de Finanzas
+    var sheetFinanzas = ss.getSheetByName("Finanzas") || ss.insertSheet("Finanzas");
+    sheetFinanzas.clear();
+    sheetFinanzas.appendRow(["Fecha", "Tipo", "Categoría", "Concepto", "Monto (C$)"]);
+    (data.transactions || []).forEach(function(t) {
+      sheetFinanzas.appendRow([
+        t.date || "",
+        t.type === "income" ? "Ingreso" : "Egreso",
+        t.category || "",
+        t.concept || "",
+        t.amount || 0
+      ]);
+    });
+
+    // 3. Hoja de Mantenimiento
+    var sheetMant = ss.getSheetByName("Mantenimiento") || ss.insertSheet("Mantenimiento");
+    sheetMant.clear();
+    sheetMant.appendRow(["Fecha", "Cuenta", "Tipo", "Descripción", "Costo (C$)"]);
+    (data.maintenanceLogs || []).forEach(function(m) {
+      sheetMant.appendRow([
+        m.date || "",
+        m.accountLabel || "General",
+        m.type || "",
+        m.description || "",
+        m.amount || 0
+      ]);
+    });
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "ok" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+            copyText(code, 'Código de Google Apps Script copiado');
+        };
+
+        window.saveCustomFirebaseConfig = function() {
+            const raw = document.getElementById('customFirebaseConfigInput').value.trim();
+            if (!raw) {
+                showToast('Pega el objeto JSON firebaseConfig', 'error');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('El JSON debe contener apiKey y projectId', 'error');
+                    return;
+                }
+                localStorage.setItem('streamcontrol_custom_firebase_v1', JSON.stringify(parsed));
+                closeCloudConfigModal();
+                window.connectFirebaseInstance(parsed, true);
+                showToast('Conectando a tu Firebase...', 'success');
+            } catch (e) {
+                showToast('JSON inválido. Verifica las comillas dobles.', 'error');
+            }
+        };
+
+        window.clearCustomFirebaseConfig = function() {
+            localStorage.removeItem('streamcontrol_custom_firebase_v1');
+            document.getElementById('customFirebaseConfigInput').value = '';
+            showToast('Firebase desconectado', 'info');
+            setTimeout(() => location.reload(), 600);
+        };
+
+        // --- EXPORT / IMPORT ---
+        window.toggleBackupMenu = function() {
+            document.getElementById('backupMenu').classList.toggle('hidden');
+        };
+
+        window.exportToCSV = function() {
+            document.getElementById('backupMenu').classList.add('hidden');
+            const rows = [
+                ['Plataforma', 'Correo', 'Contraseña', 'Perfil', 'PIN', 'Cliente', 'WhatsApp', 'Monto C$', 'Tarifa', 'Fecha Pago', 'Próximo Pago']
+            ];
+            window.appState.accounts.forEach(acc => {
+                (acc.profiles || []).forEach(p => {
+                    rows.push([
+                        acc.platform,
+                        acc.email,
+                        acc.password,
+                        p.name,
+                        p.pin || '',
+                        p.clientName || 'DISPONIBLE',
+                        p.clientPhone || '',
+                        p.amount || 0,
+                        p.isSpecialPrice ? 'Precio Especial' : 'Estándar',
+                        p.paidDate || '',
+                        p.nextDate || ''
+                    ]);
+                });
+            });
+
+            const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            downloadBlob(csvContent, `StreamControl_Cortez_${getTodayStr()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('Archivo CSV descargado para Excel / Sheets', 'success');
+        };
+
+        window.exportToJSON = function() {
+            document.getElementById('backupMenu').classList.add('hidden');
+            const dataStr = JSON.stringify({
+                exportedAt: new Date().toISOString(),
+                accounts: window.appState.accounts,
+                transactions: window.appState.transactions,
+                maintenanceLogs: window.appState.maintenanceLogs
+            }, null, 2);
+            downloadBlob(dataStr, `Respaldo_StreamControl_${getTodayStr()}.json`, 'application/json');
+            showToast('Respaldo JSON descargado', 'success');
+        };
+
+        window.importFromJSON = function(e) {
+            document.getElementById('backupMenu').classList.add('hidden');
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (Array.isArray(parsed.accounts)) {
+                        window.appState.accounts = parsed.accounts;
+                        window.appState.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+                        window.appState.maintenanceLogs = Array.isArray(parsed.maintenanceLogs) ? parsed.maintenanceLogs : [];
+                        window.persistState();
+                        showToast('Respaldo restaurado con éxito', 'success');
+                    } else {
+                        showToast('El archivo JSON no tiene el formato esperado', 'error');
+                    }
+                } catch (err) {
+                    showToast('Error al leer el archivo JSON', 'error');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        };
+
+        function downloadBlob(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- NAVIGATION, THEME & HELPERS ---
+        window.switchTab = function(tabName) {
+            ['accounts', 'maintenance', 'pricing', 'finances'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
+                document.getElementById(`tabBtn-${v}`).className = v === tabName
+                    ? 'px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-white dark:bg-indigo-600 text-indigo-600 dark:text-white shadow-sm'
+                    : 'px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                document.getElementById(`mobTabBtn-${v}`).className = v === tabName
+                    ? 'py-2.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 flex items-center justify-center gap-1'
+                    : 'py-2.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1';
+            });
+        };
+
+        window.setFilterStatus = function(status) {
+            window.appState.filterStatus = status;
+            ['all', 'active', 'expiring', 'expired', 'available'].forEach(st => {
+                document.getElementById(`filter-${st}`).className = st === status
+                    ? 'px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
+                    : 'px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 transition';
+            });
+            renderAccounts();
+        };
+
+        window.toggleTheme = function() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            document.getElementById('themeIcon').className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-indigo-600';
+        };
+
+        function updateClientDatalist() {
+            const dl = document.getElementById('clientsDatalist');
+            if (!dl) return;
+            const names = new Set();
+            window.appState.accounts.forEach(acc => {
+                (acc.profiles || []).forEach(p => {
+                    if (p.clientName && p.clientName.trim()) names.add(p.clientName.trim());
+                });
+            });
+            dl.innerHTML = [...names].map(n => `<option value="${escapeHtml(n)}">`).join('');
+        }
+
+        window.loadDemoData = function() {
+            const today = getTodayStr();
+            window.appState.accounts = [
+                {
+                    id: generateId(),
+                    platform: 'Netflix',
+                    email: 'netflix.cortez1@gmail.com',
+                    password: 'Nfx#2026Cortez',
+                    provider: 'Panel VIP',
+                    cost: 380,
+                    maintCost: 0,
+                    renewalDate: addDaysToDateStr(today, 22),
+                    profiles: [
+                        { id: generateId(), name: 'Perfil 1', pin: '1122', clientName: 'Carlos Mendoza', clientPhone: '50588441122', amount: 150, paidDate: addDaysToDateStr(today, -15), nextDate: addDaysToDateStr(today, 15), isNewClient: false, isSpecialPrice: false },
+                        { id: generateId(), name: 'Perfil 2', pin: '3344', clientName: 'María López', clientPhone: '50587654321', amount: 200, paidDate: addDaysToDateStr(today, -28), nextDate: addDaysToDateStr(today, 2), isNewClient: false, isSpecialPrice: true },
+                        { id: generateId(), name: 'Perfil 3', pin: '5566', clientName: 'José Rivas', clientPhone: '50584354851', amount: 150, paidDate: addDaysToDateStr(today, -32), nextDate: addDaysToDateStr(today, -2), isNewClient: false, isSpecialPrice: false },
+                        { id: generateId(), name: 'Perfil 4', pin: '', clientName: '', clientPhone: '', amount: 0, paidDate: '', nextDate: '', isNewClient: false, isSpecialPrice: false }
+                    ]
+                },
+                {
+                    id: generateId(),
+                    platform: 'Disney+ (7 ESPN)',
+                    email: 'disney.cortez1@gmail.com',
+                    password: 'Dsn#7Espn2026',
+                    provider: 'Panel VIP',
+                    cost: 260,
+                    maintCost: 0,
+                    renewalDate: addDaysToDateStr(today, 18),
+                    profiles: [
+                        { id: generateId(), name: 'Perfil 1', pin: '', clientName: 'María López', clientPhone: '50587654321', amount: 0, paidDate: addDaysToDateStr(today, -28), nextDate: addDaysToDateStr(today, 2), isNewClient: false, isSpecialPrice: true },
+                        { id: generateId(), name: 'Perfil 2', pin: '', clientName: 'Ana Martínez', clientPhone: '50578746164', amount: 150, paidDate: today, nextDate: addDaysToDateStr(today, 30), isNewClient: true, isSpecialPrice: false },
+                        { id: generateId(), name: 'Perfil 3', pin: '', clientName: '', clientPhone: '', amount: 0, paidDate: '', nextDate: '', isNewClient: false, isSpecialPrice: false },
+                        { id: generateId(), name: 'Perfil 4', pin: '', clientName: '', clientPhone: '', amount: 0, paidDate: '', nextDate: '', isNewClient: false, isSpecialPrice: false }
+                    ]
+                }
+            ];
+            window.appState.transactions = [
+                { id: generateId(), type: 'expense', concept: 'Cuenta madre Netflix (netflix.cortez1@gmail.com)', category: 'Cuenta Madre', amount: 380, date: addDaysToDateStr(today, -15) },
+                { id: generateId(), type: 'expense', concept: 'Cuenta madre Disney+ (7 ESPN)', category: 'Cuenta Madre', amount: 260, date: addDaysToDateStr(today, -15) },
+                { id: generateId(), type: 'income', concept: 'Netflix (Perfil 1) - Carlos Mendoza', category: 'Alquiler Perfil', amount: 150, date: addDaysToDateStr(today, -15) },
+                { id: generateId(), type: 'income', concept: 'Combo Netflix+Disney - María López', category: 'Precio Especial', amount: 200, date: addDaysToDateStr(today, -28) },
+                { id: generateId(), type: 'income', concept: 'Disney+ (7 ESPN) - Ana Martínez', category: 'Alquiler Perfil', amount: 150, date: today }
+            ];
+            window.persistState();
+            showToast('Datos de ejemplo cargados', 'success');
+        };
+
+        let confirmCallback = null;
+        window.openConfirmModal = function(title, text, callback) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalText').textContent = text;
+            confirmCallback = callback;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        };
+
+        window.closeConfirmModal = function() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirmModalActionBtn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        window.copyText = function(text, successMsg = 'Copiado al portapapeles') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('No se pudo copiar', 'error');
+            }
+            document.body.removeChild(ta);
+        };
+
+        window.showToast = function(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white border border-slate-700'
+            };
+            toast.className = `px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl ${colors[type] || colors.info} transition-all duration-300`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        };
+
+        function formatMoney(num) {
+            return 'C$' + (parseFloat(num) || 0).toLocaleString('es-NI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getTodayStr() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function addDaysToDateStr(dateStr, days) {
+            const d = new Date(dateStr + 'T12:00:00');
+            d.setDate(d.getDate() + days);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateNice(dateStr) {
+            if (!dateStr) return '—';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeJs(str) {
+            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        window.addEventListener('click', (e) => {
+            const menu = document.getElementById('backupMenu');
+            if (menu && !menu.classList.contains('hidden') && !e.target.closest('.relative')) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
